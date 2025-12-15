@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nate OS - Clean Version</title>
+    <style>
+        :root {
+            --text-color: #000;
+            --app-bg: white;
+            --accent-color: #007bff;
+            --app-opacity: 1;
+        }
+        body {
+            font-family: Segoe UI;
+            font-size: 16px;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZsga6eTSPZ42XxjvKKuc8JLzhhtWo1im-1Q&s');
+            background-size: cover;
+            background-position: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        p {
+            font-family: Segoe UI;
+            background-color: white;
+            width: 100px;
+            text-align: center;
+            height: 110px;
+            border: 2px solid black;
+            display: inline-block;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .app-window {
+            background-color: var(--app-bg);
+            color: var(--text-color);
+            border: 4px solid var(--accent-color);
+            border-radius: 0px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            min-width: 300px;
+            min-height: 200px;
+            display: none;
+            opacity: var(--app-opacity);
+            transition: opacity 0.3s ease;
+        }
+        .app-header {
+            background: var(--accent-color);
+            color: #fff;
+            padding: 10px;
+            border-bottom: 2px solid var(--accent-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            user-select: none;
+        }
+        .close-btn {
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .app-content {
+            padding: 20px;
+        }
+        #taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background: #222;
+            color: #fff;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+        }
+        #startBtn {
+            height: 36px;
+            margin: 2px 8px 2px 2px;
+        }
+        #taskbarApps {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+        #taskbarClock {
+            margin-right: 16px;
+        }
+        #startMenu {
+            display: none;
+            position: fixed;
+            bottom: 40px;
+            left: 0;
+            width: 220px;
+            background: #333;
+            color: #fff;
+            z-index: 10001;
+            padding: 10px;
+            box-shadow: 0 0 10px #000;
+        }
+        #notificationArea {
+            position: fixed;
+            bottom: 60px;
+            right: 20px;
+            z-index: 10002;
+        }
+        .notification {
+            background: #444;
+            color: #fff;
+            padding: 10px 20px;
+            margin-top: 10px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px #0008;
+        }
+        #desktopIcons {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 20px;
+            width: calc(100vw - 40px);
+        }
+        /* Dark Mode */
+        .dark-mode .app-window {
+            background-color: #333;
+            color: white;
+            border-color: #555;
+        }
+        .dark-mode .app-header {
+            border-bottom-color: #555;
+        }
+        .dark-mode #calc-display, .dark-mode #notes textarea, .dark-mode #paint {
+            background-color: #555;
+            color: white;
+        }
+        /* Calculator Styles */
+        #calcApp {
+            width: 280px;
+        }
+        #calc-display {
+            width: 100%;
+            padding: 10px;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            text-align: right;
+            box-sizing: border-box;
+        }
+        .calc-buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+        .calc-buttons-grid button {
+            padding: 15px;
+            font-size: 1.2em;
+            border: 1px solid #ccc;
+            background-color: #f0f0f0;
+            cursor: pointer;
+        }
+        .calc-buttons-grid button:hover {
+            background-color: #e0e0e0;
+        }
+        .calc-buttons-grid .operator {
+            background-color: #ff9800;
+            color: white;
+        }
+        .calc-buttons-grid .operator:hover {
+            background-color: #e68900;
+        }
+        /* Paint Styles */
+        #can {
+            border: 2px solid;
+            background-color: lightgray;
+        }
+        /* Snake Styles */
+        #snakeCanvas {
+            border: 2px solid black;
+        }
+        /* File Explorer Styles */
+        #fileExplorerSidebar {
+            float: left;
+            width: 120px;
+        }
+        #fileExplorerMain {
+            margin-left: 130px;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10003;
+            display: none;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Desktop Icons -->
+    <div id="desktopIcons">
+        <p onclick="openApp('fileExplorer')" title="Browse files and folders">File Explorer</p>
+        <p onclick="openApp('notes')" title="Edit text notes">Notes</p>
+        <p onclick="openApp('paint')" title="Draw and edit images">Paint</p>
+        <p onclick="openApp('calcApp')" title="Basic calculator">Calc</p>
+        <p onclick="openApp('calendarApp')" title="View calendar and events">Calendar</p>
+        <p onclick="openApp('musicApp')" title="Play music">Music</p>
+        <p onclick="openApp('stickyNotesApp')" title="Quick sticky notes">Sticky Notes</p>
+        <p onclick="openApp('appStore')" title="Install new apps and themes">App Store</p>
+    </div>
+
+    <!-- App Windows -->
+    <!-- Calculator -->
+    <div id="calcApp" class="app-window">
+        <div class="app-header">
+            <h2>Calculator</h2>
+            <span class="close-btn" onclick="closeApp('calcApp')">X</span>
+        </div>
+        <div class="app-content">
+            <input id="calc-display" type="text" readonly>
+            <div id="calc-history" style="height: 100px; overflow-y: auto; background: #f0f0f0; padding: 5px; margin-bottom: 10px;"></div>
+            <div class="calc-buttons-grid">
+                <button onclick="appendToDisplay('7')">7</button>
+                <button onclick="appendToDisplay('8')">8</button>
+                <button onclick="appendToDisplay('9')">9</button>
+                <button class="operator" onclick="appendToDisplay('/')">/</button>
+                <button onclick="appendToDisplay('sin(')">sin</button>
+                <button onclick="appendToDisplay('4')">4</button>
+                <button onclick="appendToDisplay('5')">5</button>
+                <button onclick="appendToDisplay('6')">6</button>
+                <button class="operator" onclick="appendToDisplay('*')">*</button>
+                <button onclick="appendToDisplay('cos(')">cos</button>
+                <button onclick="appendToDisplay('1')">1</button>
+                <button onclick="appendToDisplay('2')">2</button>
+                <button onclick="appendToDisplay('3')">3</button>
+                <button class="operator" onclick="appendToDisplay('-')">-</button>
+                <button onclick="appendToDisplay('tan(')">tan</button>
+                <button onclick="appendToDisplay('0')">0</button>
+                <button onclick="appendToDisplay('.')">.</button>
+                <button onclick="calculate()">=</button>
+                <button class="operator" onclick="appendToDisplay('+')">+</button>
+                <button onclick="appendToDisplay('log(')">log</button>
+                <button onclick="clearDisplay()">C</button>
+                <button onclick="deleteLast()">DEL</button>
+                <button onclick="appendToDisplay('sqrt(')">√</button>
+                <button onclick="appendToDisplay('(')">(</button>
+                <button onclick="appendToDisplay(')')">)</button>
+                <button onclick="appendToDisplay('pi')">π</button>
+                <button onclick="appendToDisplay('e')">e</button>
+                <button onclick="memoryAdd()">M+</button>
+                <button onclick="memorySubtract()">M-</button>
+                <button onclick="memoryRecall()">MR</button>
+                <button onclick="memoryClear()">MC</button>
+                <button onclick="convertUnit()">Convert</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes -->
+    <div id="notes" class="app-window">
+        <div class="app-header">
+            <h2>Notes</h2>
+            <span class="close-btn" onclick="closeApp('notes')">X</span>
+        </div>
+        <div class="app-content">
+            <button onclick="newNote()">New Note</button>
+            <select id="noteSelect" onchange="loadNote(this.value)"></select>
+            <button onclick="saveNote()">Save</button>
+            <button onclick="deleteNote()">Delete</button>
+            <input id="noteSearch" placeholder="Search notes..." oninput="searchNotes()">
+            <input id="noteTag" placeholder="Tag/Category" value="">
+            <button onclick="exportNotes()">Export All</button>
+            <textarea id="noteText" style="width:100%;height:200px;"></textarea>
+            <div id="searchResults"></div>
+        </div>
+    </div>
+
+    <!-- Paint -->
+    <div id="paint" class="app-window">
+        <div class="app-header">
+            <h2>Paint</h2>
+            <span class="close-btn" onclick="closeApp('paint')">X</span>
+        </div>
+        <div class="app-content">
+            <input class="size" placeholder="Size" id="size">
+            <input id="color" type="color">
+            <button onclick="setTool('draw')">Draw</button>
+            <button onclick="setTool('erase')">Erase</button>
+            <button onclick="setTool('rectangle')">Rectangle</button>
+            <button onclick="setTool('circle')">Circle</button>
+            <button onclick="setTool('line')">Line</button>
+            <input type="checkbox" id="fillShape"> Fill
+            <button onclick="clearCanvas()">Clear</button>
+            <button onclick="undo()">Undo</button>
+            <button onclick="addLayer()">Add Layer</button>
+            <select id="layerSelect"></select>
+            <button onclick="saveImage()">Save Image</button>
+            <canvas id="can" width="400" height="400"></canvas>
+        </div>
+    </div>
+
+    <!-- Snake -->
+    <div id="snakeApp" class="app-window">
+        <div class="app-header">
+            <h2>Snake</h2>
+            <span class="close-btn" onclick="closeApp('snakeApp')">X</span>
+        </div>
+        <div class="app-content">
+            <p class="snake-score">Score: <span id="snakeScore">0</span> | High Score: <span id="snakeHighScore">0</span> | Level: <span id="snakeLevel">1</span></p>
+            <button onclick="pauseSnake()">Pause/Resume</button>
+            <button onclick="restartSnake()">Restart</button>
+            <button onclick="nextLevel()">Next Level</button>
+            <canvas id="snakeCanvas" width="400" height="400"></canvas>
+        </div>
+    </div>
+
+    <!-- Bank -->
+    <div id="bank" class="app-window">
+        <div class="app-header">
+            <h2>Bank</h2>
+            <span class="close-btn" onclick="closeApp('bank')">X</span>
+        </div>
+        <div class="app-content">
+            <div class="top">THE BANK OF NATHAN<img src="https://static.vecteezy.com/system/resources/previews/020/716/209/non_2x/flat-icon-bank-bank-icon-where-to-keep-money-illustration-of-saving-in-the-bank-free-png.png"></div>
+            <input id="pass" type="password" placeholder="Enter password..." />
+            <button onclick="checkPassword()" id="submitBtn">Submit</button>
+            <div id="info" style="display:none;">
+                <p class="cashamt">Cash: <span id="cash"></span></p>
+                <button onclick="add()">Add Cash</button>
+                <button onclick="del()">Delete Cash</button>
+                <button onclick="transfer()">Transfer</button>
+                <button onclick="applyInterest()">Apply Interest (5%)</button>
+                <button onclick="takeLoan()">Take Loan</button>
+                <p>Loan: <span id="loan">0</span></p>
+                <div id="history"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="setting" class="app-window">
+        <div class="app-header">
+            <h2>Settings</h2>
+            <span class="close-btn" onclick="closeApp('setting')">X</span>
+        </div>
+        <div class="app-content">
+            <h3>Appearance</h3>
+            <p>Change Desktop Color:</p>
+            <button onclick="changeTheme('#f0f2f5')">Light Gray</button>
+            <button onclick="changeTheme('lightblue')">Light Blue</button>
+            <button onclick="changeTheme('#333333')">Dark Gray</button>
+            <button onclick="changeTheme('#ffeb3b')">Yellow</button>
+            <button onclick="changeTheme('#4caf50')">Green</button>
+            <button onclick="changeTheme('#f44336')">Red</button>
+            <hr>
+            <p>Font Size:</p>
+            <button onclick="changeFontSize('small')">Small</button>
+            <button onclick="changeFontSize('medium')">Medium</button>
+            <button onclick="changeFontSize('large')">Large</button>
+            <hr>
+            <p>Font Family:</p>
+            <select onchange="changeFontFamily(this.value)">
+                <option value="Segoe UI">Segoe UI</option>
+                <option value="Arial">Arial</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Times New Roman">Times New Roman</option>
+            </select>
+            <hr>
+            <p>Custom Background Image:</p>
+            <input type="text" id="bgImageUrl" placeholder="Paste image URL...">
+            <button onclick="changeBackgroundImage(document.getElementById('bgImageUrl').value)">Set Background</button>
+            <button onclick="changeBackgroundImage('')">Remove</button>
+            <input type="file" id="bgImageFile" accept="image/*">
+            <button onclick="setCustomWallpaper()">Upload Wallpaper</button>
+            <hr>
+            <p>Accent Color:</p>
+            <input type="color" onchange="changeAccentColor(this.value)">
+            <hr>
+            <p>App Window Transparency:</p>
+            <input type="range" min="0.5" max="1" step="0.05" value="1" onchange="changeAppTransparency(this.value)">
+            <hr>
+            <p>Profiles:</p>
+            <input type="text" id="profileName" placeholder="Profile name">
+            <button onclick="saveProfile(document.getElementById('profileName').value)">Save Profile</button>
+            <button onclick="loadProfile(document.getElementById('profileName').value)">Load Profile</button>
+            <hr>
+            <button onclick="resetSettings()">Reset to Default</button>
+            <hr>
+            <p>Toggle Dark Mode:</p>
+            <button onclick="toggleDarkMode()">Toggle</button>
+            <hr>
+            <p>Retro Cursor Pack:</p>
+            <select onchange="changeCursor(this.value)">
+                <option value="default">Default</option>
+                <option value="pointer">Pointer</option>
+                <option value="wait">Wait (Hourglass)</option>
+                <option value="text">Text</option>
+                <option value="crosshair">Crosshair</option>
+                <option value="move">Move</option>
+                <option value="not-allowed">Not Allowed</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- File Explorer -->
+    <div id="fileExplorer" class="app-window">
+        <div class="app-header">
+            <h2>File Explorer</h2>
+            <span class="close-btn" onclick="closeApp('fileExplorer')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="fileExplorerSidebar">
+                <ul id="folderList" style="list-style:none; padding:0;"></ul>
+                <button onclick="createFolder()">New Folder</button>
+            </div>
+            <div id="fileExplorerMain">
+                <div id="breadcrumbs" style="margin-bottom: 10px; font-weight: bold;"></div>
+                <ul id="fileList" style="list-style:none; padding:0;"></ul>
+                <input id="newFileName" placeholder="New file name...">
+                <button onclick="createFile()">New File</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weather -->
+    <div id="weatherApp" class="app-window">
+        <div class="app-header">
+            <h2>Weather</h2>
+            <span class="close-btn" onclick="closeApp('weatherApp')">X</span>
+        </div>
+        <div class="app-content">
+            <input id="weatherCity" placeholder="Enter city..." value="Deep River, CT">
+            <button onclick="fetchWeather()">Get Weather</button>
+            <div id="weatherData"></div>
+        </div>
+    </div>
+
+    <!-- Clock -->
+    <div id="clockApp" class="app-window">
+        <div class="app-header">
+            <h2>World Clock</h2>
+            <span class="close-btn" onclick="closeApp('clockApp')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="currentTime" style="font-size: 2em; text-align: center; margin: 20px;">Loading Time...</div>
+            <button onclick="updateTime()">Update Now</button>
+            <h3>World Clocks</h3>
+            <div id="worldClocks"></div>
+            <h3>Timer</h3>
+            <input id="timerInput" type="number" placeholder="Minutes">
+            <button onclick="startTimer()">Start Timer</button>
+            <div id="timerDisplay">00:00</div>
+            <h3>Alarm</h3>
+            <input id="alarmTime" type="time">
+            <button onclick="setAlarm()">Set Alarm</button>
+        </div>
+    </div>
+
+    <!-- Clicker -->
+    <div id="clicker" class="app-window">
+        <div class="app-header">
+            <h2>Clicker</h2>
+            <span class="close-btn" onclick="closeApp('clicker')">X</span>
+        </div>
+        <div class="app-content">
+            <button onclick="clickButton()">Click Me!</button>
+            <p>Clicks: <span id="clickCount">0</span></p>
+            <p>Auto-clickers: <span id="autoClickers">0</span> (Cost: 10 clicks each)</p>
+            <button onclick="buyAutoClicker()">Buy Auto-Clicker</button>
+            <p>Upgrades: <span id="upgrades">0</span> (Cost: 50 clicks)</p>
+            <button onclick="buyUpgrade()">Buy Upgrade (x2 Clicks)</button>
+            <p>Achievements: <span id="achievements"></span></p>
+        </div>
+    </div>
+
+    <!-- Terminal -->
+    <div id="term" class="app-window">
+        <div class="app-header">
+            <h2>Terminal</h2>
+            <span class="close-btn" onclick="closeApp('term')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="termOutput"></div>
+            <input id="termInput" placeholder="Type command or JS code...">
+            <button onclick="runCommand()">Run</button>
+            <button onclick="runScript()">Run Script</button>
+            <button onclick="showHelp()">Help</button>
+        </div>
+    </div>
+
+    <!-- Text Adventure -->
+    <div id="textAdventure" class="app-window">
+        <div class="app-header">
+            <h2>Text Adventure</h2>
+            <span class="close-btn" onclick="closeApp('textAdventure')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="adventureOutput" style="height: 300px; overflow-y: auto; background: black; color: green; font-family: monospace; padding: 10px;"></div>
+            <input id="adventureInput" placeholder="Enter command..." style="width: 100%;">
+            <button onclick="processAdventureCommand()">Enter</button>
+            <button onclick="startAdventure()">New Game</button>
+        </div>
+    </div>
+
+    <!-- Roguelike -->
+    <div id="roguelike" class="app-window">
+        <div class="app-header">
+            <h2>Roguelike Dungeon</h2>
+            <span class="close-btn" onclick="closeApp('roguelike')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="rogueStats">HP: 100 | Level: 1 | XP: 0</div>
+            <pre id="rogueMap" style="font-family: monospace; font-size: 12px; line-height: 1; background: black; color: white; padding: 10px;"></pre>
+            <input id="rogueInput" placeholder="Move: w/a/s/d or attack: space" style="width: 100%;">
+            <button onclick="processRogueCommand()">Act</button>
+            <button onclick="startRogue()">New Game</button>
+        </div>
+    </div>
+
+    <!-- Web Browser -->
+    <div id="browser" class="app-window">
+        <div class="app-header">
+            <h2>Web Browser</h2>
+            <span class="close-btn" onclick="closeApp('browser')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="browserTabs">
+                <button onclick="newTab()">New Tab</button>
+                <span id="tabsList"></span>
+            </div>
+            <input id="browserAddress" placeholder="Enter URL..." style="width: 100%;">
+            <button onclick="navigate()">Go</button>
+            <button onclick="addBookmark()">Bookmark</button>
+            <iframe id="browserFrame" src="about:blank" style="width: 100%; height: 400px; border: 1px solid #ccc;"></iframe>
+            <div id="bookmarks" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- Game Launcher -->
+    <div id="gameLauncher" class="app-window">
+        <div class="app-header">
+            <h2>Game Launcher</h2>
+            <span class="close-btn" onclick="closeApp('gameLauncher')">X</span>
+        </div>
+        <div class="app-content">
+            <div id="gameLibrary"></div>
+        </div>
+    </div>
+
+    <!-- Animation Tool -->
+    <div id="animationTool" class="app-window">
+        <div class="app-header">
+            <h2>Animation Tool</h2>
+            <span class="close-btn" onclick="closeApp('animationTool')">X</span>
+        </div>
+        <div class="app-content">
+            <canvas id="animCanvas" width="400" height="300" style="border: 1px solid #000;"></canvas>
+            <br>
+            <button onclick="addKeyframe()">Add Keyframe</button>
+            <button onclick="playAnimation()">Play</button>
+            <button onclick="stopAnimation()">Stop</button>
+            <div id="keyframes"></div>
+        </div>
+    </div>
+
+    <!-- Video Editor -->
+    <div id="videoEditor" class="app-window">
+        <div class="app-header">
+            <h2>Video Editor</h2>
+            <span class="close-btn" onclick="closeApp('videoEditor')">X</span>
+        </div>
+        <div class="app-content">
+            <input type="file" id="videoFile" accept="video/*">
+            <button onclick="loadVideo()">Load Video</button>
+            <video id="videoPlayer" controls style="width: 100%;"></video>
+            <br>
+            <button onclick="cutVideo()">Cut</button>
+            <input id="cutStart" placeholder="Start time (s)" type="number">
+            <input id="cutEnd" placeholder="End time (s)" type="number">
+            <button onclick="addEffect()">Add Effect</button>
+            <select id="effectType">
+                <option value="brightness">Brightness</option>
+                <option value="contrast">Contrast</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Files -->
+    <div id="files" class="app-window">
+        <div class="app-header">
+            <h2>Files</h2>
+            <span class="close-btn" onclick="closeApp('files')">X</span>
+        </div>
+        <div class="app-content">
+            <iframe width="560" height="315" src="https://www.youtube.com" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            <button>This Pc</button>
+            <button onclick="images()">Images</button>
+            <button>Games</button>
+            <button>Videos</button>
+            <button>Documents</button>
+            <button>Music</button>
+            <button>Downloads</button>
+        </div>
+    </div>
+
+    <!-- Dinder -->
+    <div id="dinder" class="app-window">
+        <div class="app-header">
+            <h2>Dinder 1.0</h2>
+            <span class="close-btn" onclick="closeApp('dinder')">X</span>
+        </div>
+        <div class="app-content">
+            <a>Note: This is an LLM in training! Do not take anything it says seriously!!</a>
+            <div id="chatContainer">
+                <div id="chatOutput"></div>
+                <div id="chatInput">
+                    <textarea id="chatText" placeholder="Type a message..."></textarea>
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+            <textarea id="trainData" rows="3" placeholder="Type training text here..."></textarea>
+            <button onclick="train(1)">Train 1x</button>
+            <button onclick="train(10)">Train 10x</button>
+            <button onclick="train(100)">Train 100x</button>
+            <button onclick="toggleSettings()">Settings</button>
+            <button onclick="clearOutput()">Clear Chat</button>
+            <button onclick="exportChat()">Export Chat</button>
+            <button onclick="voiceInput()">Voice Input</button>
+            <select id="personality">
+                <option value="default">Default</option>
+                <option value="funny">Funny</option>
+                <option value="serious">Serious</option>
+                <option value="poetic">Poetic</option>
+            </select>
+            <button onclick="exportTraining()">Export Training Data</button>
+            <div id="settingsPanel" style="display:none;">
+                <h2>Settings</h2>
+                <label>Toggle Learning</label>
+                <input type="checkbox" id="learningToggle" checked><br>
+                <label>Temperature</label>
+                <input type="range" id="temperature" min="0.1" max="2.0" step="0.1" value="1.0"><span id="tempVal">1.0</span><br>
+                <label>Learning Rate</label>
+                <input type="range" id="learningRate" min="0.01" max="0.2" step="0.01" value="0.05"><br>
+                <label>Weight Matrix</label>
+                <input type="checkbox" id="weightToggle" checked><br>
+                <label>Attention Heatmap</label>
+                <input type="checkbox" id="attentionToggle" checked><br>
+                <label>Reset Weights</label>
+                <button onclick="resetWeights()">Reset</button><br>
+                <label>Save/Load Session</label>
+                <button onclick="saveSession()">Save</button>
+                <button onclick="loadSession()">Load</button><br>
+            </div>
+            <canvas id="weightCanvas" width="300" height="300"></canvas>
+            <canvas id="heatmapCanvas" width="300" height="30"></canvas>
+        </div>
+    </div>
+
+    <!-- Calendar -->
+    <div id="calendarApp" class="app-window">
+        <div class="app-header">
+            <h2>Calendar</h2>
+            <span class="close-btn" onclick="closeApp('calendarApp')">X</span>
+        </div>
+        <div class="app-content">
+            <input type="date" id="calendarDate" onchange="showNotification('Selected: '+this.value)">
+            <input id="eventTitle" placeholder="Event title">
+            <button onclick="addEvent()">Add Event</button>
+            <div id="calendarEvents"></div>
+        </div>
+    </div>
+
+    <!-- Music -->
+    <div id="musicApp" class="app-window">
+        <div class="app-header">
+            <h2>Music Player</h2>
+            <span class="close-btn" onclick="closeApp('musicApp')">X</span>
+        </div>
+        <div class="app-content">
+            <audio id="musicPlayer" controls style="width:100%">
+                <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+                Your browser does not support the audio element.
+            </audio>
+            <button onclick="document.getElementById('musicPlayer').play()">Play</button>
+            <button onclick="document.getElementById('musicPlayer').pause()">Pause</button>
+            <input id="musicUrl" placeholder="Add song URL">
+            <button onclick="addToPlaylist()">Add to Playlist</button>
+            <div id="playlist"></div>
+            <label>Volume: <input type="range" id="volume" min="0" max="1" step="0.1" onchange="setVolume()"></label>
+        </div>
+    </div>
+
+    <!-- Sticky Notes -->
+    <div id="stickyNotesApp" class="app-window">
+        <div class="app-header">
+            <h2>Sticky Notes</h2>
+            <span class="close-btn" onclick="closeApp('stickyNotesApp')">X</span>
+        </div>
+        <div class="app-content">
+            <textarea id="stickyText" placeholder="Type a note..."></textarea>
+            <select id="noteColor">
+                <option value="yellow">Yellow</option>
+                <option value="blue">Blue</option>
+                <option value="green">Green</option>
+                <option value="pink">Pink</option>
+            </select>
+            <select id="noteSize">
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large">Large</option>
+            </select>
+            <button onclick="saveStickyNote()">Save</button>
+            <button onclick="newStickyNote()">New Note</button>
+        </div>
+    </div>
+
+    <!-- App Store -->
+    <div id="appStore" class="app-window">
+        <div class="app-header">
+            <h2>App Store</h2>
+            <span class="close-btn" onclick="closeApp('appStore')">X</span>
+        </div>
+        <div class="app-content">
+            <h3>Available Apps</h3>
+            <input id="appSearch" placeholder="Search apps..." oninput="filterApps()">
+            <div id="appList"></div>
+        </div>
+    </div>
+
+    <!-- Text Editor -->
+    <div id="textEditor" class="app-window">
+        <div class="app-header">
+            <h2>Text Editor</h2>
+            <span class="close-btn" onclick="closeApp('textEditor')">X</span>
+        </div>
+        <div class="app-content">
+            <textarea id="editorText" style="width:100%;height:300px;"></textarea>
+            <button onclick="saveEditor()">Save</button>
+        </div>
+    </div>
+
+    <!-- Image Viewer -->
+    <div id="imageViewer" class="app-window">
+        <div class="app-header">
+            <h2>Image Viewer</h2>
+            <span class="close-btn" onclick="closeApp('imageViewer')">X</span>
+        </div>
+        <div class="app-content">
+            <input type="file" id="imageInput" accept="image/*">
+            <img id="viewedImage" style="max-width:100%;max-height:300px; display:block; margin:10px auto;">
+            <div>
+                <label>Brightness: <input type="range" id="brightness" min="0" max="200" value="100" onchange="applyEnhancements()"></label>
+                <label>Contrast: <input type="range" id="contrast" min="0" max="200" value="100" onchange="applyEnhancements()"></label>
+                <label>Saturation: <input type="range" id="saturation" min="0" max="200" value="100" onchange="applyEnhancements()"></label>
+                <button onclick="resetEnhancements()">Reset</button>
+                <button onclick="applyFilter('grayscale')">Grayscale</button>
+                <button onclick="applyFilter('sepia')">Sepia</button>
+                <button onclick="applyFilter('invert')">Invert</button>
+                <button onclick="saveImage()">Save Enhanced Image</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Player -->
+    <div id="videoPlayer" class="app-window">
+        <div class="app-header">
+            <h2>Video Player</h2>
+            <span class="close-btn" onclick="closeApp('videoPlayer')">X</span>
+        </div>
+        <div class="app-content">
+            <input type="file" id="videoInput" accept="video/*">
+            <video id="viewedVideo" controls style="max-width:100%;max-height:300px;"></video>
+        </div>
+    </div>
+
+    <!-- Calculator Pro -->
+    <div id="calculatorPro" class="app-window">
+        <div class="app-header">
+            <h2>Calculator Pro</h2>
+            <span class="close-btn" onclick="closeApp('calculatorPro')">X</span>
+        </div>
+        <div class="app-content">
+            <input id="calcPro-display" type="text" readonly>
+            <div class="calc-buttons-grid">
+                <button onclick="appendToDisplayPro('7')">7</button>
+                <button onclick="appendToDisplayPro('8')">8</button>
+                <button onclick="appendToDisplayPro('9')">9</button>
+                <button class="operator" onclick="appendToDisplayPro('/')">/</button>
+                <button onclick="appendToDisplayPro('sin(')">sin</button>
+                <button onclick="appendToDisplayPro('4')">4</button>
+                <button onclick="appendToDisplayPro('5')">5</button>
+                <button onclick="appendToDisplayPro('6')">6</button>
+                <button class="operator" onclick="appendToDisplayPro('*')">*</button>
+                <button onclick="appendToDisplayPro('cos(')">cos</button>
+                <button onclick="appendToDisplayPro('1')">1</button>
+                <button onclick="appendToDisplayPro('2')">2</button>
+                <button onclick="appendToDisplayPro('3')">3</button>
+                <button class="operator" onclick="appendToDisplayPro('-')">-</button>
+                <button onclick="appendToDisplayPro('tan(')">tan</button>
+                <button onclick="appendToDisplayPro('0')">0</button>
+                <button onclick="appendToDisplayPro('.')">.</button>
+                <button onclick="calculatePro()">=</button>
+                <button class="operator" onclick="appendToDisplayPro('+')">+</button>
+                <button onclick="appendToDisplayPro('log(')">log</button>
+                <button onclick="clearDisplayPro()">C</button>
+                <button onclick="deleteLastPro()">DEL</button>
+                <button onclick="appendToDisplayPro('sqrt(')">√</button>
+                <button onclick="appendToDisplayPro('(')">(</button>
+                <button onclick="appendToDisplayPro(')')">)</button>
+                <button onclick="appendToDisplayPro('pi')">π</button>
+                <button onclick="appendToDisplayPro('e')">e</button>
+                <button onclick="appendToDisplayPro('^')">^</button>
+                <button onclick="appendToDisplayPro('ln(')">ln</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taskbar, Start Menu, Notification System -->
+    <div id="taskbar">
+        <button id="startBtn" onclick="toggleStartMenu()">Start</button>
+        <div id="taskbarApps"></div>
+        <div id="taskbarClock"></div>
+    </div>
+    <div id="startMenu">
+        <h4>Apps</h4>
+        <ul>
+            <li><button onclick="openApp('calcApp');toggleStartMenu()">Calculator</button></li>
+            <li><button onclick="openApp('weatherApp');toggleStartMenu()">Weather</button></li>
+            <li><button onclick="openApp('notes');toggleStartMenu()">Notes</button></li>
+            <li><button onclick="openApp('snakeApp');toggleStartMenu()">Snake</button></li>
+            <li><button onclick="openApp('paint');toggleStartMenu()">Paint</button></li>
+            <li><button onclick="openApp('bank');toggleStartMenu()">Bank</button></li>
+            <li><button onclick="openApp('fileExplorer');toggleStartMenu()">File Explorer</button></li>
+            <li><button onclick="openApp('setting');toggleStartMenu()">Settings</button></li>
+            <li><button onclick="openApp('clicker');toggleStartMenu()">Clicker</button></li>
+            <li><button onclick="openApp('textAdventure');toggleStartMenu()">Text Adventure</button></li>
+            <li><button onclick="openApp('roguelike');toggleStartMenu()">Roguelike</button></li>
+            <li><button onclick="openApp('dinder');toggleStartMenu()">Dinder</button></li>
+            <li><button onclick="openApp('clockApp');toggleStartMenu()">Clock</button></li>
+            <li><button onclick="openApp('term');toggleStartMenu()">Terminal</button></li>
+            <li><button onclick="openApp('files');toggleStartMenu()">Files</button></li>
+            <li><button onclick="openApp('calendarApp');toggleStartMenu()">Calendar</button></li>
+            <li><button onclick="openApp('musicApp');toggleStartMenu()">Music</button></li>
+            <li><button onclick="openApp('stickyNotesApp');toggleStartMenu()">Sticky Notes</button></li>
+            <li><button onclick="openApp('appStore');toggleStartMenu()">App Store</button></li>
+        </ul>
+    </div>
+    <div id="notificationArea"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        // App Management
+        let runningApps = {};
+        function openApp(appId) {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                var el = document.getElementById(appId);
+                if (!el) { showNotification('App not found: ' + appId); overlay.style.display = 'none'; return; }
+                el.style.display = 'block';
+                setTimeout(() => el.style.opacity = '1', 10); // Fade in
+                if (!runningApps[appId]) {
+                    var btn = document.createElement('button');
+                    btn.textContent = appId.replace(/App|App$/,'');
+                    btn.title = 'Open ' + btn.textContent;
+                    btn.onclick = function() { openApp(appId); };
+                    btn.id = 'taskbarbtn_' + appId;
+                    document.getElementById('taskbarApps').appendChild(btn);
+                    runningApps[appId] = btn;
+                }
+                if (appId === 'fileExplorer') renderFileExplorer();
+                if (appId === 'stickyNotesApp' && document.getElementById('stickyText'))
+                    document.getElementById('stickyText').value = localStorage.getItem('stickyNote')||'';
+                overlay.style.display = 'none';
+            }, 500); // Simulate loading time
+        }
+        function closeApp(appId) {
+            var el = document.getElementById(appId);
+            if (!el) return;
+            el.style.opacity = '0';
+            setTimeout(() => el.style.display = 'none', 300); // Fade out
+            if (runningApps[appId]) {
+                runningApps[appId].remove();
+                delete runningApps[appId];
+            }
+        }
+
+        // Taskbar, Start Menu, Notifications
+        function toggleStartMenu() {
+            var sm = document.getElementById('startMenu');
+            sm.style.display = (sm.style.display === 'block') ? 'none' : 'block';
+        }
+        function updateTaskbarClock() {
+            document.getElementById('taskbarClock').textContent = new Date().toLocaleTimeString();
+        }
+        setInterval(updateTaskbarClock, 1000); updateTaskbarClock();
+        function showNotification(msg, timeout=3000) {
+            var note = document.createElement('div');
+            note.className = 'notification';
+            note.textContent = msg;
+            document.getElementById('notificationArea').appendChild(note);
+            setTimeout(()=>note.remove(), timeout);
+        }
+        window.onload = function() {
+            showNotification('Welcome to Nate OS!');
+            installedApps.forEach(appId => {
+                const app = availableApps.find(a => a.id === appId);
+                if (app) {
+                    if (app.category === 'Themes') {
+                        applyTheme(appId);
+                    } else {
+                        const icon = document.createElement('p');
+                        icon.textContent = app.name;
+                        icon.onclick = () => openApp(appId);
+                        document.getElementById('desktopIcons').appendChild(icon);
+                    }
+                }
+            });
+        };
+        window.addEventListener('mousedown', function(e) {
+            var sm = document.getElementById('startMenu');
+            if (sm.style.display === 'block' && !sm.contains(e.target) && e.target.id !== 'startBtn') {
+                sm.style.display = 'none';
+            }
+        });
+
+        // Calculator
+        function appendToDisplay(value) {
+            document.getElementById('calc-display').value += value;
+        }
+        function clearDisplay() {
+            document.getElementById('calc-display').value = '';
+        }
+        function deleteLast() {
+            var display = document.getElementById('calc-display');
+            display.value = display.value.slice(0, -1);
+        }
+        function calculate() {
+            var display = document.getElementById('calc-display');
+            try {
+                let expr = display.value;
+                expr = expr.replace(/sin\(/g, 'Math.sin(');
+                expr = expr.replace(/cos\(/g, 'Math.cos(');
+                expr = expr.replace(/tan\(/g, 'Math.tan(');
+                expr = expr.replace(/log\(/g, 'Math.log10(');
+                expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+                expr = expr.replace(/pi/g, 'Math.PI');
+                expr = expr.replace(/e/g, 'Math.E');
+                let result = eval(expr);
+                display.value = result;
+                addToHistory(expr + ' = ' + result);
+            } catch (e) {
+                display.value = 'Error';
+            }
+        }
+        let calcHistory = [];
+        let memory = 0;
+        function addToHistory(entry) {
+            calcHistory.push(entry);
+            if (calcHistory.length > 10) calcHistory.shift();
+            updateHistoryDisplay();
+        }
+        function updateHistoryDisplay() {
+            const hist = document.getElementById('calc-history');
+            hist.innerHTML = calcHistory.map(h => '<div>' + h + '</div>').join('');
+        }
+        function memoryAdd() {
+            const val = parseFloat(document.getElementById('calc-display').value);
+            if (!isNaN(val)) memory += val;
+        }
+        function memorySubtract() {
+            const val = parseFloat(document.getElementById('calc-display').value);
+            if (!isNaN(val)) memory -= val;
+        }
+        function memoryRecall() {
+            document.getElementById('calc-display').value = memory;
+        }
+        function memoryClear() {
+            memory = 0;
+        }
+        function convertUnit() {
+            const val = parseFloat(document.getElementById('calc-display').value);
+            if (!isNaN(val)) {
+                // Simple example: Celsius to Fahrenheit
+                document.getElementById('calc-display').value = (val * 9/5) + 32;
+            }
+        }
+
+        // Notes
+        let notes = JSON.parse(localStorage.getItem('notes')) || {};
+        let currentNote = 'Note1';
+        function updateNoteSelect() {
+            const select = document.getElementById('noteSelect');
+            select.innerHTML = '';
+            Object.keys(notes).forEach(key => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = key;
+                select.appendChild(option);
+            });
+            select.value = currentNote;
+        }
+        function newNote() {
+            let name = prompt('Note name?');
+            if (name && !notes[name]) {
+                notes[name] = '';
+                currentNote = name;
+                document.getElementById('noteText').value = '';
+                updateNoteSelect();
+                localStorage.setItem('notes', JSON.stringify(notes));
+            }
+        }
+        function saveNote() {
+            notes[currentNote] = document.getElementById('noteText').value;
+            localStorage.setItem('notes', JSON.stringify(notes));
+            showNotification('Note saved!');
+        }
+        function loadNote(name) {
+            currentNote = name;
+            document.getElementById('noteText').value = notes[name] || '';
+        }
+        function deleteNote() {
+            if (confirm('Delete this note?')) {
+                delete notes[currentNote];
+                localStorage.setItem('notes', JSON.stringify(notes));
+                if (Object.keys(notes).length === 0) {
+                    notes['Note1'] = '';
+                    currentNote = 'Note1';
+                } else {
+                    currentNote = Object.keys(notes)[0];
+                }
+                updateNoteSelect();
+                loadNote(currentNote);
+            }
+        }
+        function searchNotes() {
+            const query = document.getElementById('noteSearch').value.toLowerCase();
+            const results = Object.keys(notes).filter(key => notes[key].toLowerCase().includes(query));
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = results.map(r => `<div onclick="loadNote('${r}')">${r}</div>`).join('');
+        }
+        function exportNotes() {
+            const data = JSON.stringify(notes, null, 2);
+            const blob = new Blob([data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'notes.json';
+            a.click();
+        }
+        // Init notes
+        if (Object.keys(notes).length === 0) notes['Note1'] = '';
+        updateNoteSelect();
+        loadNote(currentNote);
+
+        // Paint
+        const canvas = document.getElementById('can');
+        const ctx = canvas.getContext('2d');
+        const sizeInput = document.getElementById('size');
+        const colorInput = document.getElementById('color');
+        const fillCheckbox = document.getElementById('fillShape');
+        let isDrawing = false;
+        let currentTool = 'draw';
+        let startX, startY;
+        function setTool(tool) {
+            currentTool = tool;
+        }
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            startX = e.offsetX;
+            startY = e.offsetY;
+            if (currentTool === 'draw' || currentTool === 'erase') {
+                ctx.beginPath();
+                ctx.moveTo(e.offsetX, e.offsetY);
+            }
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            if (currentTool === 'draw') {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = colorInput.value;
+                ctx.lineWidth = sizeInput.value || 5;
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.stroke();
+            } else if (currentTool === 'erase') {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.lineWidth = sizeInput.value || 10;
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.stroke();
+            }
+        });
+        canvas.addEventListener('mouseup', (e) => {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (currentTool === 'rectangle') {
+                const width = e.offsetX - startX;
+                const height = e.offsetY - startY;
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = colorInput.value;
+                ctx.lineWidth = sizeInput.value || 1;
+                if (fillCheckbox.checked) {
+                    ctx.fillStyle = colorInput.value;
+                    ctx.fillRect(startX, startY, width, height);
+                } else {
+                    ctx.strokeRect(startX, startY, width, height);
+                }
+            } else if (currentTool === 'circle') {
+                const radius = Math.sqrt((e.offsetX - startX)**2 + (e.offsetY - startY)**2);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = colorInput.value;
+                ctx.lineWidth = sizeInput.value || 1;
+                ctx.beginPath();
+                ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                if (fillCheckbox.checked) {
+                    ctx.fillStyle = colorInput.value;
+                    ctx.fill();
+                } else {
+                    ctx.stroke();
+                }
+            }
+        });
+        canvas.addEventListener('mouseout', () => {
+            isDrawing = false;
+        });
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        let history = [];
+        function saveState() {
+            history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            if (history.length > 10) history.shift();
+        }
+        function undo() {
+            if (history.length > 0) {
+                ctx.putImageData(history.pop(), 0, 0);
+            }
+        }
+        let layers = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+        function addLayer() {
+            layers.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            updateLayerSelect();
+        }
+        function updateLayerSelect() {
+            const select = document.getElementById('layerSelect');
+            select.innerHTML = '';
+            layers.forEach((_, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Layer ${i + 1}`;
+                select.appendChild(option);
+            });
+            select.value = layers.length - 1;
+        }
+        function saveImage() {
+            const link = document.createElement('a');
+            link.download = 'painting.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+        canvas.addEventListener('mouseup', (e) => {
+            saveState();
+            // existing code
+        });
+
+        // Snake
+        let snakePaused = false;
+        let snakeHighScore = localStorage.getItem('snakeHighScore') || 0;
+        document.getElementById('snakeHighScore').textContent = snakeHighScore;
+        function initSnakeGame() {
+            const canvas = document.getElementById('snakeCanvas');
+            const ctx = canvas.getContext('2d');
+            const scoreElement = document.getElementById('snakeScore');
+            const levelElement = document.getElementById('snakeLevel');
+            const box = 20;
+            let snake = [{ x: 10 * box, y: 10 * box }];
+            let food = {};
+            let powerUp = {};
+            let score = 0;
+            let level = 1;
+            let speed = 100;
+            let d;
+            function createFood() {
+                food = {
+                    x: Math.floor(Math.random() * 20) * box,
+                    y: Math.floor(Math.random() * 20) * box,
+                };
+            }
+            function createPowerUp() {
+                powerUp = {
+                    x: Math.floor(Math.random() * 20) * box,
+                    y: Math.floor(Math.random() * 20) * box,
+                };
+            }
+            function draw() {
+                if (snakePaused) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < snake.length; i++) {
+                    ctx.fillStyle = (i == 0) ? 'green' : 'lightgreen';
+                    ctx.fillRect(snake[i].x, snake[i].y, box, box);
+                    ctx.strokeStyle = 'darkgreen';
+                    ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+                }
+                ctx.fillStyle = 'red';
+                ctx.fillRect(food.x, food.y, box, box);
+                ctx.fillStyle = 'blue';
+                ctx.fillRect(powerUp.x, powerUp.y, box, box);
+                let snakeX = snake[0].x;
+                let snakeY = snake[0].y;
+                if (d == 'LEFT') snakeX -= box;
+                if (d == 'UP') snakeY -= box;
+                if (d == 'RIGHT') snakeX += box;
+                if (d == 'DOWN') snakeY += box;
+                if (snakeX == food.x && snakeY == food.y) {
+                    score++;
+                    scoreElement.textContent = score;
+                    createFood();
+                    if (score % 5 === 0) {
+                        level++;
+                        levelElement.textContent = level;
+                        speed = Math.max(50, speed - 10);
+                        clearInterval(window.snakeGameInterval);
+                        window.snakeGameInterval = setInterval(draw, speed);
+                        createPowerUp();
+                    }
+                } else if (snakeX == powerUp.x && snakeY == powerUp.y) {
+                    score += 5;
+                    scoreElement.textContent = score;
+                    createPowerUp();
+                } else {
+                    snake.pop();
+                }
+                let newHead = { x: snakeX, y: snakeY };
+                if (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || collision(newHead, snake)) {
+                    clearInterval(window.snakeGameInterval);
+                    if (score > snakeHighScore) {
+                        snakeHighScore = score;
+                        localStorage.setItem('snakeHighScore', snakeHighScore);
+                        document.getElementById('snakeHighScore').textContent = snakeHighScore;
+                    }
+                    alert('Game Over! Your score: ' + score);
+                    closeApp('snakeApp');
+                    return;
+                }
+                snake.unshift(newHead);
+            }
+            function collision(head, array) {
+                for (let i = 1; i < array.length; i++) {
+                    if (head.x == array[i].x && head.y == array[i].y) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            window.snakeDirectionListener = function(event) {
+                let key = event.keyCode;
+                if (key == 37 && d != 'RIGHT') {
+                    d = 'LEFT';
+                } else if (key == 38 && d != 'DOWN') {
+                    d = 'UP';
+                } else if (key == 39 && d != 'LEFT') {
+                    d = 'RIGHT';
+                } else if (key == 40 && d != 'UP') {
+                    d = 'DOWN';
+                }
+            };
+            window.addEventListener('keydown', window.snakeDirectionListener);
+            createFood();
+            window.snakeGameInterval = setInterval(draw, 100);
+        }
+        function pauseSnake() {
+            snakePaused = !snakePaused;
+        }
+        function restartSnake() {
+            clearInterval(window.snakeGameInterval);
+            window.removeEventListener('keydown', window.snakeDirectionListener);
+            initSnakeGame();
+        }
+        // Trigger snake init when opened
+        document.getElementById('snakeApp').addEventListener('transitionend', function() {
+            if (this.style.display === 'block') initSnakeGame();
+        });
+
+        // Bank
+        let ncash = parseInt(localStorage.getItem('ncash')) || 100;
+        let jcash = parseInt(localStorage.getItem('jcash')) || 1000;
+        let bankHistory = JSON.parse(localStorage.getItem('bankHistory')) || [];
+        const correctPassword = "nathan18";
+        const otherPass = "jeremy19";
+        function tick() {
+            document.getElementById("cash").innerText = ncash;
+            localStorage.setItem('ncash', ncash);
+            updateHistory();
+        }
+        function tick2(){
+            document.getElementById("cash").innerText = jcash;
+            localStorage.setItem('jcash', jcash);
+            updateHistory();
+        }
+        function checkPassword() {
+            if (document.getElementById("pass").value === correctPassword) {
+                document.getElementById("info").style.display = "block";
+                tick();
+            } else if(document.getElementById("pass").value === otherPass){
+                document.getElementById("info").style.display = "block";
+                tick2();
+            }
+        }
+        function add() {
+            ncash++;
+            tick();
+            bankHistory.push('Added $1');
+            localStorage.setItem('bankHistory', JSON.stringify(bankHistory));
+        }
+        function del() {
+            ncash -= 1;
+            tick();
+            bankHistory.push('Removed $1');
+            localStorage.setItem('bankHistory', JSON.stringify(bankHistory));
+        }
+        function applyInterest() {
+            ncash = Math.floor(ncash * 1.05);
+            tick();
+            bankHistory.push('Applied 5% interest');
+            localStorage.setItem('bankHistory', JSON.stringify(bankHistory));
+        }
+        let loan = parseInt(localStorage.getItem('bankLoan')) || 0;
+        document.getElementById('loan').textContent = loan;
+        function takeLoan() {
+            const amount = parseInt(prompt('Loan amount?'));
+            if (amount > 0) {
+                ncash += amount;
+                loan += amount;
+                tick();
+                document.getElementById('loan').textContent = loan;
+                localStorage.setItem('bankLoan', loan);
+                bankHistory.push('Took loan of $' + amount);
+                localStorage.setItem('bankHistory', JSON.stringify(bankHistory));
+            }
+        }
+        function transfer() {
+            let amount = prompt('Amount to transfer?');
+            if (amount && !isNaN(amount)) {
+                amount = parseInt(amount);
+                if (ncash >= amount) {
+                    ncash -= amount;
+                    jcash += amount;
+                    tick();
+                    bankHistory.push('Transferred $' + amount + ' to Jeremy');
+                    localStorage.setItem('bankHistory', JSON.stringify(bankHistory));
+                } else {
+                    alert('Not enough cash');
+                }
+            }
+        }
+        function updateHistory() {
+            const hist = document.getElementById('history');
+            hist.innerHTML = '<h4>History</h4>' + bankHistory.slice(-5).map(h => '<p>' + h + '</p>').join('');
+        }
+
+        // Settings
+        function changeTheme(color) {
+            document.body.style.backgroundColor = color;
+            localStorage.setItem('osTheme', color);
+        }
+        function changeFontSize(size) {
+            let fontSize;
+            if (size === 'small') {
+                fontSize = '12px';
+            } else if (size === 'medium') {
+                fontSize = '16px';
+            } else if (size === 'large') {
+                fontSize = '20px';
+            } else {
+                fontSize = '16px';
+            }
+            document.body.style.fontSize = fontSize;
+            localStorage.setItem('osFontSize', size);
+        }
+        function changeFontFamily(family) {
+            document.body.style.fontFamily = family;
+            localStorage.setItem('osFontFamily', family);
+        }
+        function changeBackgroundImage(url) {
+            document.body.style.backgroundImage = url ? `url('${url}')` : '';
+            localStorage.setItem('osBgImage', url);
+        }
+        function setCustomWallpaper() {
+            const file = document.getElementById('bgImageFile').files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    changeBackgroundImage(e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        function changeAccentColor(color) {
+            document.documentElement.style.setProperty('--accent-color', color);
+            localStorage.setItem('osAccentColor', color);
+        }
+        function changeAppTransparency(value) {
+            document.documentElement.style.setProperty('--app-opacity', value);
+            localStorage.setItem('osAppOpacity', value);
+        }
+        function resetSettings() {
+            localStorage.removeItem('osTheme');
+            localStorage.removeItem('osFontSize');
+            localStorage.removeItem('osFontFamily');
+            localStorage.removeItem('osBgImage');
+            localStorage.removeItem('osAccentColor');
+            localStorage.removeItem('osAppOpacity');
+            localStorage.removeItem('osCursor');
+            loadSettings();
+        }
+        function changeCursor(cursor) {
+            document.body.style.cursor = cursor;
+            localStorage.setItem('osCursor', cursor);
+        }
+        function saveProfile(name) {
+            const profile = {
+                theme: localStorage.getItem('osTheme'),
+                fontSize: localStorage.getItem('osFontSize'),
+                fontFamily: localStorage.getItem('osFontFamily'),
+                bgImage: localStorage.getItem('osBgImage'),
+                accentColor: localStorage.getItem('osAccentColor'),
+                appOpacity: localStorage.getItem('osAppOpacity')
+            };
+            localStorage.setItem('osProfile_' + name, JSON.stringify(profile));
+        }
+        function loadProfile(name) {
+            const profile = JSON.parse(localStorage.getItem('osProfile_' + name));
+            if (profile) {
+                if (profile.theme) changeTheme(profile.theme);
+                if (profile.fontSize) changeFontSize(profile.fontSize);
+                if (profile.fontFamily) changeFontFamily(profile.fontFamily);
+                if (profile.bgImage) changeBackgroundImage(profile.bgImage);
+                if (profile.accentColor) changeAccentColor(profile.accentColor);
+                if (profile.appOpacity) changeAppTransparency(profile.appOpacity);
+            }
+        }
+        function loadSettings() {
+            const savedTheme = localStorage.getItem('osTheme');
+            const savedFontSize = localStorage.getItem('osFontSize');
+            const savedFontFamily = localStorage.getItem('osFontFamily');
+            const savedBgImage = localStorage.getItem('osBgImage');
+            const savedAccentColor = localStorage.getItem('osAccentColor');
+            const savedAppOpacity = localStorage.getItem('osAppOpacity');
+            if (savedTheme) document.body.style.backgroundColor = savedTheme;
+            if (savedFontSize) changeFontSize(savedFontSize);
+            if (savedFontFamily) changeFontFamily(savedFontFamily);
+            if (savedBgImage) changeBackgroundImage(savedBgImage);
+            if (savedAccentColor) changeAccentColor(savedAccentColor);
+            if (savedAppOpacity) changeAppTransparency(savedAppOpacity);
+            const savedCursor = localStorage.getItem('osCursor');
+            if (savedCursor) changeCursor(savedCursor);
+        }
+        loadSettings();
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('osDarkMode', document.body.classList.contains('dark-mode') ? 'on' : 'off');
+        }
+        if (localStorage.getItem('osDarkMode') === 'on') {
+            document.body.classList.add('dark-mode');
+        }
+
+        // Clicker
+        let clicks = parseInt(localStorage.getItem('clickerClicks')) || 0;
+        let autoClickers = parseInt(localStorage.getItem('clickerAutoClickers')) || 0;
+        document.getElementById('clickCount').textContent = clicks;
+        document.getElementById('autoClickers').textContent = autoClickers;
+        function clickButton() {
+            clicks++;
+            document.getElementById('clickCount').textContent = clicks;
+            localStorage.setItem('clickerClicks', clicks);
+        }
+        function buyAutoClicker() {
+            const cost = 10;
+            if (clicks >= cost) {
+                clicks -= cost;
+                autoClickers++;
+                document.getElementById('clickCount').textContent = clicks;
+                document.getElementById('autoClickers').textContent = autoClickers;
+                localStorage.setItem('clickerClicks', clicks);
+                localStorage.setItem('clickerAutoClickers', autoClickers);
+                checkAchievements();
+            } else {
+                showNotification('Not enough clicks!');
+            }
+        }
+        let upgrades = parseInt(localStorage.getItem('clickerUpgrades')) || 0;
+        document.getElementById('upgrades').textContent = upgrades;
+        function buyUpgrade() {
+            const cost = 50;
+            if (clicks >= cost) {
+                clicks -= cost;
+                upgrades++;
+                document.getElementById('clickCount').textContent = clicks;
+                document.getElementById('upgrades').textContent = upgrades;
+                localStorage.setItem('clickerClicks', clicks);
+                localStorage.setItem('clickerUpgrades', upgrades);
+                checkAchievements();
+            } else {
+                showNotification('Not enough clicks!');
+            }
+        }
+        let achievements = [];
+        function checkAchievements() {
+            if (clicks >= 100 && !achievements.includes('100 Clicks')) {
+                achievements.push('100 Clicks');
+            }
+            if (autoClickers >= 5 && !achievements.includes('5 Auto-Clickers')) {
+                achievements.push('5 Auto-Clickers');
+            }
+            document.getElementById('achievements').textContent = achievements.join(', ');
+        }
+        setInterval(() => {
+            if (autoClickers > 0) {
+                clicks += autoClickers * (upgrades + 1);
+                document.getElementById('clickCount').textContent = clicks;
+                localStorage.setItem('clickerClicks', clicks);
+            }
+        }, 1000); // Auto-click every second
+
+        // Text Adventure
+        let currentRoom = 'start';
+        let inventory = [];
+        const rooms = {
+            start: {
+                description: 'You are in a dark cave. There is a door to the north.',
+                exits: { north: 'room1' },
+                items: ['key']
+            },
+            room1: {
+                description: 'You enter a room with a chest. The door is south.',
+                exits: { south: 'start' },
+                items: ['chest']
+            }
+        };
+        function startAdventure() {
+            currentRoom = 'start';
+            inventory = [];
+            document.getElementById('adventureOutput').innerHTML = 'Welcome to the Text Adventure!\n\n' + rooms[currentRoom].description + '\n\nExits: ' + Object.keys(rooms[currentRoom].exits).join(', ') + '\nItems: ' + rooms[currentRoom].items.join(', ');
+        }
+        function processAdventureCommand() {
+            const input = document.getElementById('adventureInput').value.toLowerCase().trim();
+            document.getElementById('adventureInput').value = '';
+            let output = '';
+            const words = input.split(' ');
+            const command = words[0];
+            const target = words.slice(1).join(' ');
+            if (command === 'go' || command === 'move') {
+                if (rooms[currentRoom].exits[target]) {
+                    currentRoom = rooms[currentRoom].exits[target];
+                    output = rooms[currentRoom].description + '\n\nExits: ' + Object.keys(rooms[currentRoom].exits).join(', ') + '\nItems: ' + rooms[currentRoom].items.join(', ');
+                } else {
+                    output = 'You can\'t go that way.';
+                }
+            } else if (command === 'take' || command === 'get') {
+                if (rooms[currentRoom].items.includes(target)) {
+                    inventory.push(target);
+                    rooms[currentRoom].items = rooms[currentRoom].items.filter(item => item !== target);
+                    output = 'You took the ' + target + '.';
+                } else {
+                    output = 'There is no ' + target + ' here.';
+                }
+            } else if (command === 'inventory' || command === 'inv') {
+                output = 'Inventory: ' + (inventory.length ? inventory.join(', ') : 'empty');
+            } else if (command === 'look') {
+                output = rooms[currentRoom].description + '\n\nExits: ' + Object.keys(rooms[currentRoom].exits).join(', ') + '\nItems: ' + rooms[currentRoom].items.join(', ');
+            } else {
+                output = 'Unknown command. Try: go [direction], take [item], inventory, look.';
+            }
+            document.getElementById('adventureOutput').innerHTML += '\n\n> ' + input + '\n' + output;
+            document.getElementById('adventureOutput').scrollTop = document.getElementById('adventureOutput').scrollHeight;
+        }
+
+        // Roguelike
+        let player = { x: 5, y: 5, hp: 100, level: 1, xp: 0 };
+        let map = [];
+        const mapWidth = 20;
+        const mapHeight = 15;
+        function generateMap() {
+            map = [];
+            for (let y = 0; y < mapHeight; y++) {
+                map[y] = [];
+                for (let x = 0; x < mapWidth; x++) {
+                    map[y][x] = Math.random() > 0.8 ? '#' : '.';
+                }
+            }
+            map[player.y][player.x] = '@';
+        }
+        function drawMap() {
+            let display = '';
+            for (let y = 0; y < mapHeight; y++) {
+                for (let x = 0; x < mapWidth; x++) {
+                    display += map[y][x];
+                }
+                display += '\n';
+            }
+            document.getElementById('rogueMap').textContent = display;
+            document.getElementById('rogueStats').textContent = `HP: ${player.hp} | Level: ${player.level} | XP: ${player.xp}`;
+        }
+        function startRogue() {
+            player = { x: 5, y: 5, hp: 100, level: 1, xp: 0 };
+            generateMap();
+            drawMap();
+        }
+        function processRogueCommand() {
+            const input = document.getElementById('rogueInput').value.toLowerCase().trim();
+            document.getElementById('rogueInput').value = '';
+            let moved = false;
+            if (input === 'w' && player.y > 0 && map[player.y - 1][player.x] !== '#') {
+                map[player.y][player.x] = '.';
+                player.y--;
+                moved = true;
+            } else if (input === 's' && player.y < mapHeight - 1 && map[player.y + 1][player.x] !== '#') {
+                map[player.y][player.x] = '.';
+                player.y++;
+                moved = true;
+            } else if (input === 'a' && player.x > 0 && map[player.y][player.x - 1] !== '#') {
+                map[player.y][player.x] = '.';
+                player.x--;
+                moved = true;
+            } else if (input === 'd' && player.x < mapWidth - 1 && map[player.y][player.x + 1] !== '#') {
+                map[player.y][player.x] = '.';
+                player.x++;
+                moved = true;
+            } else if (input === ' ') {
+                // Attack, for now just gain XP
+                player.xp += 10;
+                if (player.xp >= player.level * 100) {
+                    player.level++;
+                    player.hp += 20;
+                }
+            }
+            if (moved) {
+                map[player.y][player.x] = '@';
+            }
+            drawMap();
+        }
+
+        // Web Browser
+        let tabs = [{ id: 1, url: 'about:blank', title: 'New Tab' }];
+        let currentTab = 1;
+        let bookmarks = JSON.parse(localStorage.getItem('browserBookmarks')) || [];
+        function newTab() {
+            const id = Date.now();
+            tabs.push({ id, url: 'about:blank', title: 'New Tab' });
+            currentTab = id;
+            renderTabs();
+        }
+        function renderTabs() {
+            const tabsList = document.getElementById('tabsList');
+            tabsList.innerHTML = '';
+            tabs.forEach(tab => {
+                const btn = document.createElement('button');
+                btn.textContent = tab.title;
+                btn.onclick = () => switchTab(tab.id);
+                if (tab.id === currentTab) btn.style.fontWeight = 'bold';
+                tabsList.appendChild(btn);
+            });
+            const frame = document.getElementById('browserFrame');
+            const tab = tabs.find(t => t.id === currentTab);
+            if (tab) frame.src = tab.url;
+            renderBookmarks();
+        }
+        function switchTab(id) {
+            currentTab = id;
+            renderTabs();
+        }
+        function navigate() {
+            const url = document.getElementById('browserAddress').value;
+            const tab = tabs.find(t => t.id === currentTab);
+            if (tab) {
+                tab.url = url.startsWith('http') ? url : 'https://' + url;
+                tab.title = url;
+                renderTabs();
+            }
+        }
+        function addBookmark() {
+            const url = document.getElementById('browserAddress').value;
+            if (url && !bookmarks.includes(url)) {
+                bookmarks.push(url);
+                localStorage.setItem('browserBookmarks', JSON.stringify(bookmarks));
+                renderBookmarks();
+            }
+        }
+        function renderBookmarks() {
+            const bm = document.getElementById('bookmarks');
+            bm.innerHTML = '<h4>Bookmarks</h4>';
+            bookmarks.forEach(b => {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.textContent = b;
+                link.onclick = () => {
+                    document.getElementById('browserAddress').value = b;
+                    navigate();
+                };
+                bm.appendChild(link);
+                bm.appendChild(document.createElement('br'));
+            });
+        }
+
+        // Game Launcher
+        const games = [
+            { name: 'Snake', id: 'snakeApp' },
+            { name: 'Clicker', id: 'clicker' },
+            { name: 'Text Adventure', id: 'textAdventure' },
+            { name: 'Roguelike', id: 'roguelike' }
+        ];
+        function renderGameLibrary() {
+            const lib = document.getElementById('gameLibrary');
+            lib.innerHTML = '';
+            games.forEach(game => {
+                const div = document.createElement('div');
+                div.innerHTML = `<p>${game.name} <button onclick="openApp('${game.id}')">Launch</button></p>`;
+                lib.appendChild(div);
+            });
+        }
+        document.getElementById('gameLauncher').addEventListener('transitionend', () => {
+            if (document.getElementById('gameLauncher').style.display === 'block') renderGameLibrary();
+        });
+
+        // Animation Tool
+        let keyframes = [];
+        let animInterval;
+        const animCtx = document.getElementById('animCanvas').getContext('2d');
+        function addKeyframe() {
+            const frame = animCtx.getImageData(0, 0, 400, 300);
+            keyframes.push(frame);
+            renderKeyframes();
+        }
+        function renderKeyframes() {
+            const kf = document.getElementById('keyframes');
+            kf.innerHTML = '';
+            keyframes.forEach((_, i) => {
+                const btn = document.createElement('button');
+                btn.textContent = `Frame ${i + 1}`;
+                btn.onclick = () => animCtx.putImageData(keyframes[i], 0, 0);
+                kf.appendChild(btn);
+            });
+        }
+        function playAnimation() {
+            let i = 0;
+            animInterval = setInterval(() => {
+                if (i < keyframes.length) {
+                    animCtx.putImageData(keyframes[i], 0, 0);
+                    i++;
+                } else {
+                    i = 0;
+                }
+            }, 500);
+        }
+        function stopAnimation() {
+            clearInterval(animInterval);
+        }
+
+        // Video Editor
+        let video;
+        function loadVideo() {
+            const file = document.getElementById('videoFile').files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                video = document.getElementById('videoPlayer');
+                video.src = url;
+            }
+        }
+        function cutVideo() {
+            const start = parseFloat(document.getElementById('cutStart').value);
+            const end = parseFloat(document.getElementById('cutEnd').value);
+            if (video && start < end) {
+                video.currentTime = start;
+                // Note: Actual cutting would require more complex logic, this is a placeholder
+                showNotification('Video cut simulated from ' + start + ' to ' + end);
+            }
+        }
+        function addEffect() {
+            const type = document.getElementById('effectType').value;
+            if (video) {
+                if (type === 'brightness') video.style.filter = 'brightness(1.5)';
+                else if (type === 'contrast') video.style.filter = 'contrast(1.5)';
+            }
+        }
+
+        // File Explorer
+        let fileSystem = {
+            'Desktop': {
+                type: 'folder',
+                children: {
+                    'Notes.txt': { type: 'file', content: 'Welcome to your OS!' },
+                    'Games': { type: 'folder', children: {} }
+                }
+            },
+            'Documents': { type: 'folder', children: {} },
+            'Pictures': { type: 'folder', children: {} }
+        };
+        let currentFolder = ['Desktop'];
+        function renderFileExplorer() {
+            const folderList = document.getElementById('folderList');
+            folderList.innerHTML = '';
+            function buildTree(node, path, indent) {
+                Object.keys(node).forEach(name => {
+                    if (node[name].type === 'folder') {
+                        const li = document.createElement('li');
+                        li.textContent = '  '.repeat(indent) + name + '/';
+                        li.style.cursor = 'pointer';
+                        li.onclick = () => {
+                            currentFolder = path.concat(name);
+                            renderFileExplorer();
+                        };
+                        folderList.appendChild(li);
+                        buildTree(node[name].children, path.concat(name), indent + 1);
+                    }
+                });
+            }
+            buildTree(fileSystem, [], 0);
+            const breadcrumbs = document.getElementById('breadcrumbs');
+            breadcrumbs.textContent = currentFolder.join(' > ') || 'Root';
+            let folder = fileSystem;
+            for (let f of currentFolder) folder = folder[f].children;
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            Object.keys(folder).forEach(name => {
+                const item = folder[name];
+                const li = document.createElement('li');
+                li.textContent = name + (item.type === 'folder' ? '/' : '');
+                li.style.cursor = 'pointer';
+                li.onclick = () => {
+                    if (item.type === 'folder') {
+                        currentFolder.push(name);
+                        renderFileExplorer();
+                    } else {
+                        alert('File: ' + name + '\n' + (item.content || 'Empty'));
+                    }
+                };
+                li.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    const newName = prompt('Rename or leave blank to delete:', name);
+                    if (newName && newName !== name) {
+                        folder[newName] = item;
+                        delete folder[name];
+                    } else if (newName === '') {
+                        delete folder[name];
+                    }
+                    renderFileExplorer();
+                };
+                fileList.appendChild(li);
+            });
+        }
+        function createFolder() {
+            let folder = fileSystem;
+            for (let f of currentFolder) folder = folder[f].children;
+            const name = prompt('Folder name?');
+            if (name && !folder[name]) folder[name] = { type: 'folder', children: {} };
+            renderFileExplorer();
+        }
+        function createFile() {
+            let folder = fileSystem;
+            for (let f of currentFolder) folder = folder[f].children;
+            const name = document.getElementById('newFileName').value;
+            if (name && !folder[name]) folder[name] = { type: 'file', content: '' };
+            document.getElementById('newFileName').value = '';
+            renderFileExplorer();
+        }
+
+        // Weather
+        async function fetchWeather() {
+            const city = document.getElementById('weatherCity').value;
+            try {
+                const response = await fetch(`https://wttr.in/${city}?format=j1`);
+                const data = await response.json();
+                const current = data.current_condition[0];
+                document.getElementById('weatherData').innerHTML = `
+                    <p>City: ${city}</p>
+                    <p>Temperature: ${current.temp_F}°F (${current.temp_C}°C)</p>
+                    <p>Conditions: ${current.weatherDesc[0].value}</p>
+                    <p>Humidity: ${current.humidity}%</p>
+                `;
+            } catch (e) {
+                document.getElementById('weatherData').innerHTML = 'Error fetching weather.';
+            }
+        }
+
+        // Terminal
+        function runCommand() {
+            const input = document.getElementById('termInput').value;
+            const output = document.getElementById('termOutput');
+            output.textContent += '> ' + input + '\n';
+            // Simple commands
+            if (input === 'ls') {
+                output.textContent += 'Desktop Documents Pictures\n';
+            } else if (input === 'date') {
+                output.textContent += new Date().toString() + '\n';
+            } else if (input === 'echo') {
+                output.textContent += 'Echo: ' + input.split(' ').slice(1).join(' ') + '\n';
+            } else {
+                output.textContent += 'Unknown command\n';
+            }
+            document.getElementById('termInput').value = '';
+            output.scrollTop = output.scrollHeight;
+        }
+        function runScript() {
+            const code = document.getElementById('termInput').value;
+            const output = document.getElementById('termOutput');
+            output.textContent += '> Script: ' + code + '\n';
+            try {
+                const result = eval(code);
+                output.textContent += 'Result: ' + result + '\n';
+            } catch (e) {
+                output.textContent += 'Error: ' + e.message + '\n';
+            }
+            document.getElementById('termInput').value = '';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        // Sticky Notes
+        function saveStickyNote() {
+            localStorage.setItem('stickyNote', document.getElementById('stickyText').value);
+            showNotification('Sticky note saved!');
+        }
+
+        // App Store
+        const availableApps = [
+            { id: 'textEditor', name: 'Text Editor', desc: 'Edit text files.', category: 'Productivity' },
+            { id: 'imageViewer', name: 'Image Viewer', desc: 'View and enhance images.', category: 'Media' },
+            { id: 'videoPlayer', name: 'Video Player', desc: 'Play videos.', category: 'Media' },
+            { id: 'calculatorPro', name: 'Calculator Pro', desc: 'Advanced calculator.', category: 'Productivity' },
+            { id: 'themeDark', name: 'Dark Theme', desc: 'Apply dark theme.', category: 'Themes' },
+            { id: 'themeNeon', name: 'Neon Theme', desc: 'Apply neon theme.', category: 'Themes' },
+            { id: 'browser', name: 'Web Browser', desc: 'Browse the web with tabs and bookmarks.', category: 'Internet' },
+            { id: 'gameLauncher', name: 'Game Launcher', desc: 'Launch and manage games.', category: 'Entertainment' },
+            { id: 'animationTool', name: 'Animation Tool', desc: 'Create simple animations.', category: 'Media' },
+            { id: 'videoEditor', name: 'Video Editor', desc: 'Edit videos with cuts and effects.', category: 'Media' }
+        ];
+        let installedApps = JSON.parse(localStorage.getItem('installedApps')) || [];
+        function renderAppStore() {
+            const list = document.getElementById('appList');
+            list.innerHTML = '';
+            const categories = {};
+            availableApps.forEach(app => {
+                if (!installedApps.includes(app.id)) {
+                    if (!categories[app.category]) categories[app.category] = [];
+                    categories[app.category].push(app);
+                }
+            });
+            Object.keys(categories).forEach(cat => {
+                const catDiv = document.createElement('div');
+                catDiv.innerHTML = `<h4>${cat}</h4>`;
+                categories[cat].forEach(app => {
+                    const div = document.createElement('div');
+                    div.innerHTML = `<p><strong>${app.name}</strong>: ${app.desc} <button onclick="installApp('${app.id}')">Install</button></p>`;
+                    catDiv.appendChild(div);
+                });
+                list.appendChild(catDiv);
+            });
+        }
+        function installApp(appId) {
+            installedApps.push(appId);
+            localStorage.setItem('installedApps', JSON.stringify(installedApps));
+            const app = availableApps.find(a => a.id === appId);
+            if (app.category === 'Themes') {
+                applyTheme(appId);
+                showNotification(`${app.name} applied!`);
+            } else {
+                // Add to desktop
+                const icon = document.createElement('p');
+                icon.textContent = app.name;
+                icon.onclick = () => openApp(appId);
+                document.getElementById('desktopIcons').appendChild(icon);
+                showNotification(`${app.name} installed!`);
+            }
+            renderAppStore();
+        }
+        function applyTheme(themeId) {
+            if (themeId === 'themeDark') {
+                document.body.classList.add('dark-mode');
+                localStorage.setItem('osDarkMode', 'on');
+            } else if (themeId === 'themeNeon') {
+                document.documentElement.style.setProperty('--accent-color', '#00ff00');
+                document.body.style.backgroundColor = '#000';
+                document.body.style.color = '#00ff00';
+            }
+        }
+        // Init app store
+        renderAppStore();
+
+        // Text Editor
+        function saveEditor() {
+            const text = document.getElementById('editorText').value;
+            localStorage.setItem('editorContent', text);
+            showNotification('Text saved!');
+        }
+        // Load on open
+        document.getElementById('textEditor').addEventListener('transitionend', function() {
+            if (this.style.display === 'block') {
+                document.getElementById('editorText').value = localStorage.getItem('editorContent') || '';
+            }
+        });
+
+        // Image Viewer
+        let originalImageData;
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('viewedImage');
+                    img.src = e.target.result;
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                        originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        applyEnhancements();
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        function applyEnhancements() {
+            const img = document.getElementById('viewedImage');
+            if (!originalImageData) return;
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = originalImageData.width;
+            canvas.height = originalImageData.height;
+            ctx.putImageData(originalImageData, 0, 0);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const brightness = document.getElementById('brightness').value / 100;
+            const contrast = document.getElementById('contrast').value / 100;
+            const saturation = document.getElementById('saturation').value / 100;
+            for (let i = 0; i < data.length; i += 4) {
+                // Brightness
+                data[i] *= brightness;     // R
+                data[i + 1] *= brightness; // G
+                data[i + 2] *= brightness; // B
+                // Contrast
+                data[i] = (data[i] - 128) * contrast + 128;
+                data[i + 1] = (data[i + 1] - 128) * contrast + 128;
+                data[i + 2] = (data[i + 2] - 128) * contrast + 128;
+                // Saturation (simplified)
+                const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                data[i] = gray + (data[i] - gray) * saturation;
+                data[i + 1] = gray + (data[i + 1] - gray) * saturation;
+                data[i + 2] = gray + (data[i + 2] - gray) * saturation;
+            }
+            ctx.putImageData(imageData, 0, 0);
+            img.src = canvas.toDataURL();
+        }
+        function resetEnhancements() {
+            document.getElementById('brightness').value = 100;
+            document.getElementById('contrast').value = 100;
+            document.getElementById('saturation').value = 100;
+            applyEnhancements();
+        }
+        function applyFilter(filter) {
+            const img = document.getElementById('viewedImage');
+            img.style.filter = filter;
+        }
+        function saveImage() {
+            const img = document.getElementById('viewedImage');
+            const link = document.createElement('a');
+            link.download = 'enhanced_image.png';
+            link.href = img.src;
+            link.click();
+        }
+
+        // Video Player
+        document.getElementById('videoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                document.getElementById('viewedVideo').src = url;
+            }
+        });
+
+        // Calculator Pro
+        function appendToDisplayPro(value) {
+            document.getElementById('calcPro-display').value += value;
+        }
+        function clearDisplayPro() {
+            document.getElementById('calcPro-display').value = '';
+        }
+        function deleteLastPro() {
+            var display = document.getElementById('calcPro-display');
+            display.value = display.value.slice(0, -1);
+        }
+        function calculatePro() {
+            var display = document.getElementById('calcPro-display');
+            try {
+                let expr = display.value;
+                expr = expr.replace(/sin\(/g, 'Math.sin(');
+                expr = expr.replace(/cos\(/g, 'Math.cos(');
+                expr = expr.replace(/tan\(/g, 'Math.tan(');
+                expr = expr.replace(/log\(/g, 'Math.log10(');
+                expr = expr.replace(/ln\(/g, 'Math.log(');
+                expr = expr.replace(/sqrt\(/g, 'Math.sqrt(');
+                expr = expr.replace(/\^/g, '**');
+                expr = expr.replace(/pi/g, 'Math.PI');
+                expr = expr.replace(/e/g, 'Math.E');
+                display.value = eval(expr);
+            } catch (e) {
+                display.value = 'Error';
+            }
+        }
+
+        // Dinder (simplified)
+        let vocab = {}, revVocab = {}, wordIndex = 0;
+        let W = [];
+        let chatHistory = [];
+        function tokenize(text) { return text.toLowerCase().match(/\b[\w']+|[.!?]/g) || []; }
+        function ensureWord(word) {
+            if (!(word in vocab)) {
+                vocab[word] = wordIndex; revVocab[wordIndex] = word; wordIndex++;
+                for (let i = 0; i < W.length; i++) W[i].push(Math.random() * 0.01);
+                W.push(Array(wordIndex).fill(0).map(() => Math.random() * 0.01));
+            }
+            return vocab[word];
+        }
+        function generateWordLevel(maxWords = 50, userContext = "") {
+            if (wordIndex === 0) return ["..."];
+            let contextWords = tokenize(userContext).map(w => vocab[w]).filter(v => v !== undefined);
+            let context = [], result = [];
+            let idx = contextWords.length > 0 ? contextWords[Math.floor(Math.random() * contextWords.length)] : Math.floor(Math.random() * wordIndex);
+            context.push(idx); result.push(revVocab[idx] || "...");
+            for (let t = 1; t < maxWords; t++) {
+                let logits = W[idx] || Array(wordIndex).fill(0.01);
+                let temp = parseFloat(document.getElementById("temperature").value) || 1.0;
+                let probs = logits.map(v => Math.exp(v / temp));
+                let sum = probs.reduce((a, b) => a + b, 0);
+                probs = probs.map(p => p / sum);
+                let topIndices = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]);
+                let nextIdx = topIndices[Math.floor(Math.random() * topIndices.length)];
+                result.push(revVocab[nextIdx] || "...");
+                context.push(nextIdx); if (context.length > 3) context.shift();
+                idx = nextIdx;
+            }
+            return result;
+        }
+        function appendChat(sender, text) {
+            const out = document.getElementById("chatOutput");
+            out.textContent += sender + ": " + text + "\n";
+            out.scrollTop = out.scrollHeight;
+        }
+        function sendMessage() {
+            let text = document.getElementById("chatText").value;
+            if (!text) return;
+            appendChat("User", text);
+            let personality = document.getElementById("personality").value;
+            let aiWords = generateWordLevel(50, text);
+            let aiResp = aiWords.join(" ");
+            if (personality === 'funny') aiResp = "Haha! " + aiResp;
+            else if (personality === 'serious') aiResp = "Indeed, " + aiResp;
+            else if (personality === 'poetic') aiResp = "In verse: " + aiResp;
+            appendChat("AI", aiResp);
+            document.getElementById("chatText").value = "";
+        }
+        function exportTraining() {
+            const data = JSON.stringify({ W, wordToIdx, idxToWord }, null, 2);
+            const blob = new Blob([data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'training.json';
+            a.click();
+        }
+        function train(times) {
+            let text = document.getElementById("trainData").value;
+            if (!text) return;
+            let words = text.split(/\s+/);
+            for (let t = 0; t < words.length - 1; t++) {
+                const x = ensureWord(words[t]);
+                const y = ensureWord(words[t + 1]);
+                for (let n = 0; n < times; n++) {
+                    let logits = W[x];
+                    let probs = logits.map(v => Math.exp(v));
+                    let sum = probs.reduce((a, b) => a + b, 0);
+                    probs = probs.map(p => p / sum);
+                    for (let j = 0; j < probs.length; j++) {
+                        let grad = probs[j]; if (j === y) grad -= 1;
+                        W[x][j] -= 0.05 * grad;
+                    }
+                }
+            }
+            appendChat("AI", `Trained ${times}x on your input.`);
+        }
+        function toggleSettings() {
+            const panel = document.getElementById("settingsPanel");
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+        }
+        function clearOutput() {
+            document.getElementById("chatOutput").textContent = "";
+        }
+        function exportChat() {
+            const chat = document.getElementById("chatOutput").textContent;
+            const blob = new Blob([chat], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.download = 'dinder_chat.txt';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+        }
+        function voiceInput() {
+            if ('webkitSpeechRecognition' in window) {
+                const recognition = new webkitSpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById("chatText").value = transcript;
+                    sendMessage();
+                };
+                recognition.start();
+            } else {
+                alert('Voice input not supported in this browser.');
+            }
+        }
+        function resetWeights() {
+            W = Array(wordIndex).fill(0).map(() => Array(wordIndex).fill(0).map(() => Math.random() * 0.01));
+            appendChat("AI", "Weights reset.");
+        }
+        function saveSession() {
+            localStorage.setItem("babyLLMWordWeights", JSON.stringify(W));
+            localStorage.setItem("babyLLMVocab", JSON.stringify(vocab));
+            appendChat("AI", "Session saved.");
+        }
+        function loadSession() {
+            let w = localStorage.getItem("babyLLMWordWeights");
+            let v = localStorage.getItem("babyLLMVocab");
+            if (w && v) {
+                W = JSON.parse(w);
+                vocab = JSON.parse(v);
+                revVocab = {};
+                for (let k in vocab) revVocab[vocab[k]] = k;
+                wordIndex = Object.keys(vocab).length;
+                appendChat("AI", "Session loaded.");
+            } else appendChat("AI", "No saved session.");
+        }
+        setInterval(() => {
+            if (document.getElementById("weightToggle").checked) {
+                const canvas = document.getElementById("weightCanvas");
+                const ctx = canvas.getContext("2d");
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < W.length; i++) {
+                    for (let j = 0; j < W[i].length; j++) {
+                        const intensity = Math.min(255, Math.max(0, Math.floor(W[i][j] * 1000)));
+                        ctx.fillStyle = `rgb(${intensity},${intensity},0)`;
+                        ctx.fillRect(j * canvas.width / W[i].length, i * canvas.height / W.length, canvas.width / W[i].length, canvas.height / W.length);
+                    }
+                }
+            }
+            if (document.getElementById("attentionToggle").checked) {
+                const canvas = document.getElementById("heatmapCanvas");
+                const ctx = canvas.getContext("2d");
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < W.length; i++) {
+                    const avg = W[i].reduce((a, b) => a + b, 0) / W[i].length;
+                    const intensity = Math.min(255, Math.max(0, Math.floor(avg * 1000)));
+                    ctx.fillStyle = `rgb(0,${intensity},0)`;
+                    ctx.fillRect(i * canvas.width / W.length, 0, canvas.width / W.length, canvas.height);
+                }
+            }
+        }, 1000);
+        document.getElementById("temperature").addEventListener("input", e => document.getElementById("tempVal").textContent = e.target.value);
+
+        // Window Dragging
+        let isDragging = false;
+        let dragOffsetX, dragOffsetY;
+        let draggedElement;
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.classList.contains('app-header')) {
+                isDragging = true;
+                draggedElement = e.target.parentElement;
+                dragOffsetX = e.clientX - draggedElement.offsetLeft;
+                dragOffsetY = e.clientY - draggedElement.offsetTop;
+            }
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && draggedElement) {
+                draggedElement.style.left = (e.clientX - dragOffsetX) + 'px';
+                draggedElement.style.top = (e.clientY - dragOffsetY) + 'px';
+                draggedElement.style.transform = 'none';
+            }
+        });
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            draggedElement = null;
+        });
+    </script>
+</body>
+</html>
